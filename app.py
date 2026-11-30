@@ -1,5 +1,6 @@
 
 import streamlit as st
+from pathlib import Path
 
 st.set_page_config(page_title="Dla mojej oficjalnej dziewczyny")
 
@@ -9,7 +10,7 @@ st.markdown("""
     background-color: black;
     color: white;
 }
-h1, p, label {
+h1, h2, h3, p, label {
     color: white !important;
 }
 .stTextInput input {
@@ -29,32 +30,92 @@ h1, p, label {
 </style>
 """, unsafe_allow_html=True)
 
+plik = Path("odpowiedzi.txt")
+
+if st.query_params.get("admin") == "1":
+    st.title("Panel odpowiedzi")
+
+    haslo_admin = st.text_input("hasło administratora", type="password")
+
+    if "ADMIN_PASSWORD" in st.secrets and haslo_admin == st.secrets["ADMIN_PASSWORD"]:
+        if plik.exists():
+            st.download_button(
+                "pobierz odpowiedzi.txt",
+                data=plik.read_bytes(),
+                file_name="odpowiedzi.txt",
+                mime="text/plain"
+            )
+        else:
+            st.write("brak odpowiedzi")
+    elif haslo_admin:
+        st.error("nieprawidłowe hasło")
+
+    st.stop()
+
 if "odblokowane" not in st.session_state:
     st.session_state.odblokowane = False
+
+if "proby" not in st.session_state:
+    st.session_state.proby = []
+
+if "zapisane" not in st.session_state:
+    st.session_state.zapisane = False
 
 if not st.session_state.odblokowane:
     st.title("Dla mojej oficjalnej dziewczyny")
 
-    haslo = st.text_input("wpisz hasło", type="password")
+    if len(st.session_state.proby) < 3:
+        st.write("hasło to twój wymarzony prezent na święta")
+        st.write(f"próba {len(st.session_state.proby) + 1} z 3")
 
-    if st.button("dalej"):
-        if haslo == "67":
+        with st.form("haslo", clear_on_submit=True):
+            odpowiedz = st.text_input("wpisz odpowiedź")
+            dalej = st.form_submit_button("dalej")
+
+        if dalej:
+            odpowiedz = odpowiedz.strip()
+
+            if not odpowiedz:
+                st.error("wpisz odpowiedź")
+            elif odpowiedz.lower() in [x.lower() for x in st.session_state.proby]:
+                st.error("wpisz coś innego")
+            else:
+                st.session_state.proby.append(odpowiedz)
+                st.rerun()
+
+        if st.session_state.proby:
+            st.write("jesteś daleko od prawidłowej odpowiedzi")
+
+    else:
+        if not st.session_state.zapisane:
+            try:
+                with plik.open("a", encoding="utf-8") as f:
+                    f.write("\n---\n")
+                    for i, odp in enumerate(st.session_state.proby, 1):
+                        f.write(f"Próba {i}: {odp}\n")
+
+                st.session_state.zapisane = True
+                st.rerun()
+            except OSError:
+                st.error("nie udało się zapisać odpowiedzi")
+                st.stop()
+
+        st.write("jesteś daleko od prawidłowej odpowiedzi")
+        st.title("gratulacje")
+
+        if st.button("dalej"):
             st.session_state.odblokowane = True
             st.rerun()
-        else:
-            st.error("nieprawidłowe hasło")
+
 else:
-    st.write("Jeszcze dzisiaj ci chyba nie powiedziałam że jesteś piękna. kropka")
-    st.write("W tle powinna leciec piosenka ale nwm czy to dziala")
-    st.write("Ale jak leci to chce zebys wiedziala ze ja jestem dla ciebie jak ten fragment a ty jestes dla mnie najwazniejsza na swiecie i lubie z toba spedzac czas ale tak naprawde lubie kocham z toba spedzac czas kocham wszystko co z toba zwiazane i jakbym miala cie porownac do czegokolwiek to nawet nie wiem bo nie wazne ile bym dala porownan ze pasujesz do mnie jak 6 do 7 albo jak spolka do ograniczonej odpowiedzialnosci to i tak zadne slowa nie sa w stanie tego opisac ale po prostu jestes idealna w kazdym tego slowa znaczeniu")
-    st.write("Kocham cię!!!!!!!!!!")
-    
+    st.write("Zrobilam ci dzisiaj taka laurke mala mam nadzieje ze ci sie podoba")
+
     if "zdjecie" not in st.session_state:
         st.session_state.zdjecie = 1
 
     st.image(f"png/{st.session_state.zdjecie}.png", width="stretch")
 
     if st.session_state.zdjecie < 13:
-        if st.button("dalej", key="nastepne"):
+        if st.button("KLIKNIJ TU!!!!!!!!!!", key="nastepne"):
             st.session_state.zdjecie += 1
             st.rerun()
